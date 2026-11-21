@@ -24,6 +24,7 @@ import type { ApolloClient } from "@apollo/client";
 import { drawingsSortOptionAtom } from "../components/drawings/drawing-list.store";
 import { useAtom } from "jotai";
 import { buildTree } from "../components/drawings/tree.utils";
+import { NetworkStatus } from "@apollo/client";
 
 export const Route = createRootRouteWithContext<{
   apolloClient: ApolloClient;
@@ -47,9 +48,8 @@ function Component() {
   const setSearch = (search: string | undefined) =>
     navigate({ to: ".", search: (prev) => ({ ...prev, search }) });
 
-  const { data: { folders = [], drawings = [] } = {}, loading } = useQuery(
-    GetDrawingsAndFoldersDocument,
-    {
+  const { data: { folders = [], drawings = [] } = {}, networkStatus } =
+    useQuery(GetDrawingsAndFoldersDocument, {
       variables: {
         query: {
           sortDirection: sort.direction,
@@ -57,8 +57,7 @@ function Component() {
           search,
         },
       },
-    },
-  );
+    });
 
   const isSearching = Boolean(search && search.length > 0);
   const treeNodes = buildTree(isSearching ? [] : folders, drawings);
@@ -93,7 +92,7 @@ function Component() {
           <DrawingListProvider isDragDisabled={Boolean(search)}>
             <DrawingList
               isSearching={isSearching}
-              loading={loading}
+              loading={networkStatus === NetworkStatus.loading}
               treeNodes={treeNodes}
             />
           </DrawingListProvider>
