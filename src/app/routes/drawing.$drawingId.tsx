@@ -17,7 +17,7 @@ export const Route = createFileRoute("/drawing/$drawingId")({
 function RouteComponent() {
   const { drawingId } = Route.useParams();
   return (
-    <div className="h-screen w-full flex-1">
+    <div className="relative h-screen w-full flex-1">
       <Drawing drawingId={drawingId} />
     </div>
   );

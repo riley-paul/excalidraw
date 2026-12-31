@@ -53,7 +53,7 @@ builder.mutationFields((t) => ({
         .update(tables.Folder)
         .set({
           name: input.name ?? undefined,
-          parentFolderId: input.parentFolderId ?? undefined,
+          parentFolderId: input.parentFolderId,
         })
         .where(
           and(
