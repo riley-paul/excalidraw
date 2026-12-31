@@ -20,7 +20,6 @@ const DrawingThumbnail: React.FC<{ drawing: ShallowDrawingFragment }> = ({
   drawing,
 }) => {
   const [showFallback, setShowFallback] = React.useState(false);
-  const { id, savedAt } = drawing;
 
   return (
     <div className="rounded-2 flex size-12 items-center justify-center bg-white p-0.5">

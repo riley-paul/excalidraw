@@ -4,6 +4,7 @@ import * as tables from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { exceedsStorageLimit } from "@/lib/utils";
+import { getBucket } from "@/lib/bucket";
 
 const CreateDrawingInput = builder.inputType("CreateDrawingInput", {
   fields: (t) => ({
@@ -16,6 +17,22 @@ const UpdateDrawingInput = builder.inputType("UpdateDrawingInput", {
   fields: (t) => ({
     name: t.string({ required: false }),
     parentFolderId: t.id({ required: false }),
+  }),
+});
+
+type DrawingUploadUrls = {
+  contentUrl: string;
+  thumbnailUrl: string;
+};
+const DrawingUploadUrlsRef = builder.objectRef<DrawingUploadUrls>(
+  "DrawingUploadUrlsObjectType",
+);
+
+DrawingUploadUrlsRef.implement({
+  description: "Presigned drawing upload URLs",
+  fields: (t) => ({
+    contentUrl: t.exposeString("contentUrl"),
+    thumbnailUrl: t.exposeString("thumbnailUrl"),
   }),
 });
 
@@ -80,7 +97,7 @@ builder.mutationFields((t) => ({
     args: { drawingId: t.arg.id() },
     resolve: async (query, _root, { drawingId }, ctx) => {
       const db = createDb(ctx.env);
-      const bucket = ctx.env.R2_BUCKET;
+      const bucket = getBucket(ctx.env);
 
       const [drawing] = await db
         .select()
@@ -159,7 +176,7 @@ builder.mutationFields((t) => ({
     args: { drawingId: t.arg.id() },
     resolve: async (query, _root, { drawingId }, ctx) => {
       const db = createDb(ctx.env);
-      const bucket = ctx.env.R2_BUCKET;
+      const bucket = getBucket(ctx.env);
 
       const drawing = await db.query.Drawing.findFirst(
         query({
@@ -182,5 +199,12 @@ builder.mutationFields((t) => ({
     },
   }),
 
-  // requestDrawingUploadUrls
+  //   getDrawingUploadUrls: t.field({
+  //     type: DrawingUploadUrlsRef,
+  //     nullable: false,
+  //     args: {drawingId: t.arg.id()},
+  //     resolve: async (_root, { drawingId }, ctx) => {
+  //       const db = createDb(ctx.env);
+  //
+  //   }),
 }));

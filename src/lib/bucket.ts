@@ -1,22 +1,36 @@
 import { AwsClient } from "aws4fetch";
 
-type DrawingFilenames = {
+type DrawingObjectKeys = {
   json: string;
   thumbnail: string;
-  image: (imageId: string) => string;
-};
-export const getDrawingFilenames = (drawingId: string): DrawingFilenames => {
-  const prefix = `drawing/${drawingId}`;
-  return {
-    json: `${prefix}.json`,
-    thumbnail: `${prefix}/thumbnail.png`,
-    image: (imageId: string) => `${prefix}/image/${imageId}.png`,
-  };
+  assets: (id: string) => string;
 };
 
-const getBucketName = (env: Env): string => {
+type Args = {
+  userId: string;
+  drawingId: string;
+};
+
+export function getDrawingObjectKeys({
+  userId,
+  drawingId,
+}: Args): DrawingObjectKeys {
+  const prefix = `${userId}/drawings/${drawingId}`;
+  return {
+    json: `${prefix}/drawing.json`,
+    thumbnail: `${prefix}/thumbnail.png`,
+    assets: (id: string) => `${prefix}/assets/${id}`,
+  };
+}
+
+export const getBucketName = (env: Env): string => {
   if (env.NODE_ENV === "production") return "excalidraw";
   return "excalidraw-dev";
+};
+
+export const getBucket = (env: Env): R2Bucket => {
+  if (env.NODE_ENV === "production") return env.R2_BUCKET;
+  return env.R2_BUCKET_DEV;
 };
 
 export async function getPreSignedUrl(

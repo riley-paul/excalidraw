@@ -99,6 +99,7 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
     const { data: { drawing } = {} } = await apolloClient.query({
       query: GetDrawingDocument,
       variables: { drawingId },
+      fetchPolicy: "network-only",
     });
     if (!drawing) throw new Error("Drawing content not found");
     const data = restore(JSON.parse(drawing.content ?? "{}"), null, null);
