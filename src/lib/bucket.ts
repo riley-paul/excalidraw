@@ -7,8 +7,8 @@ type DrawingObjectKeys = {
 };
 
 type Args = {
-  userId: string;
   drawingId: string;
+  userId: string;
   env: Env;
 };
 
@@ -17,12 +17,17 @@ export function getDrawingObjectKeys({
   drawingId,
   env,
 }: Args): DrawingObjectKeys {
-  const prefix = [
-    env.NODE_ENV !== "production" ? "dev" : undefined,
-    userId,
-    "drawings",
-    drawingId,
-  ]
+  const isProd = env.NODE_ENV === "production";
+
+  if (isProd) {
+    return {
+      json: drawingId,
+      thumbnail: `${drawingId}-thumbnail`,
+      assets: (id: string) => `${drawingId}-asset-${id}`,
+    };
+  }
+
+  const prefix = [isProd ? undefined : "dev", userId, "drawings", drawingId]
     .filter(Boolean)
     .join("/");
   return {
@@ -44,7 +49,7 @@ export async function getPreSignedUrl(
     secretAccessKey: env.R2_SECRET_ACCESS_KEY,
   });
 
-  const urlString = `https://${env.CF_ACCOUNT_ID}.r2.cloudflarestorage.com/${env.R2_BUCKET_NAME}/${key}`;
+  const urlString = `https://${env.CF_ACCOUNT_ID}.r2.cloudflarestorage.com/excalidraw/${key}`;
   const expireIn = method === "PUT" ? 300 : 3600;
 
   const url = new URL(urlString);

@@ -4,6 +4,7 @@ import { createDb } from "./db";
 import * as tables from "./db/schema";
 import { and, eq } from "drizzle-orm";
 import { exceedsStorageLimit } from "./lib/utils";
+import { getDrawingObjectKeys } from "./lib/bucket";
 
 const saveDrawing = defineAction({
   input: z.object({
@@ -53,9 +54,11 @@ const saveDrawing = defineAction({
       });
     }
 
+    const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
+
     await Promise.all([
-      bucket.put(drawingId, content),
-      bucket.put(`${drawingId}-thumbnail`, thumbnail),
+      bucket.put(keys.json, content),
+      bucket.put(keys.thumbnail, thumbnail),
     ]);
 
     const [updated] = await db

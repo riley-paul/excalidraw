@@ -4,6 +4,7 @@ import * as tables from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { exceedsStorageLimit } from "@/lib/utils";
+import { getDrawingObjectKeys } from "@/lib/bucket";
 
 const CreateDrawingInput = builder.inputType("CreateDrawingInput", {
   fields: (t) => ({
@@ -99,15 +100,17 @@ builder.mutationFields((t) => ({
         });
       }
 
-      const content = await bucket.get(drawingId);
+      const newDrawingId = crypto.randomUUID();
+      const oldKeys = getDrawingObjectKeys({ drawingId, ...ctx });
+      const newKeys = getDrawingObjectKeys({ drawingId: newDrawingId, ...ctx });
+
+      const content = await bucket.get(oldKeys.json);
       if (!content) {
         throw new ActionError({
           code: "NOT_FOUND",
           message: `Content for drawing with id ${drawingId} not found.`,
         });
       }
-
-      const newDrawingId = crypto.randomUUID();
 
       const storageExceeded = await exceedsStorageLimit(ctx, {
         id: newDrawingId,
@@ -121,7 +124,7 @@ builder.mutationFields((t) => ({
         });
       }
 
-      const thumbnail = await bucket.get(`${drawingId}-thumbnail`);
+      const thumbnail = await bucket.get(oldKeys.thumbnail);
 
       const insertDrawingPromise = db
         .insert(tables.Drawing)
@@ -134,11 +137,11 @@ builder.mutationFields((t) => ({
         })
         .returning();
       const uploadContentPromise = bucket.put(
-        newDrawingId,
+        newKeys.json,
         await content.arrayBuffer(),
       );
       const uploadThumbnailPromise = thumbnail
-        ? bucket.put(`${newDrawingId}-thumbnail`, await thumbnail.arrayBuffer())
+        ? bucket.put(newKeys.thumbnail, await thumbnail.arrayBuffer())
         : Promise.resolve();
 
       const [[newDrawing]] = await Promise.all([
@@ -174,9 +177,11 @@ builder.mutationFields((t) => ({
           message: `Drawing with id ${drawingId} not found.`,
         });
 
+      const keys = getDrawingObjectKeys({ drawingId, ...ctx });
+
       await db.delete(tables.Drawing).where(eq(tables.Drawing.id, drawingId));
-      await bucket.delete(drawingId);
-      await bucket.delete(`${drawingId}-thumbnail`);
+      await bucket.delete(keys.json);
+      await bucket.delete(keys.thumbnail);
 
       return drawing;
     },

@@ -40,7 +40,8 @@ builder.drizzleObject("Drawing", {
       nullable: true,
       resolve: async (drawing, _, ctx) => {
         const bucket = ctx.env.R2_BUCKET;
-        const content = await bucket.get(drawing.id);
+        const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
+        const content = await bucket.get(keys.json);
         return content ? await content.text() : null;
       },
     }),
