@@ -49,7 +49,7 @@ export async function getPreSignedUrl(
     secretAccessKey: env.R2_SECRET_ACCESS_KEY,
   });
 
-  const urlString = `https://${env.CF_ACCOUNT_ID}.r2.cloudflarestorage.com/excalidraw/${key}`;
+  const urlString = `https://${env.CF_ACCOUNT_ID}.r2.cloudflarestorage.com/${env.R2_BUCKET_NAME}/${key}`;
   const expireIn = method === "PUT" ? 300 : 3600;
 
   const url = new URL(urlString);
