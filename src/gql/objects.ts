@@ -2,7 +2,7 @@ import { createDb } from "@/db";
 import { builder } from "./gql-builder";
 import * as table from "@/db/schema";
 import { eq, sum } from "drizzle-orm";
-import { getBucket, getPreSignedUrl } from "@/lib/bucket";
+import { getDrawingObjectKeys, getPreSignedUrl } from "@/lib/bucket";
 
 builder.drizzleObject("User", {
   name: "UserObjectType",
@@ -39,7 +39,7 @@ builder.drizzleObject("Drawing", {
       type: "String",
       nullable: true,
       resolve: async (drawing, _, ctx) => {
-        const bucket = getBucket(ctx.env);
+        const bucket = ctx.env.R2_BUCKET;
         const content = await bucket.get(drawing.id);
         return content ? await content.text() : null;
       },
@@ -47,17 +47,15 @@ builder.drizzleObject("Drawing", {
     thumbnailUrl: t.field({
       type: "String",
       resolve: async (drawing, _, ctx) => {
-        // const key = getDrawingFilenames(drawing.id).thumbnail;
-        const key = `${drawing.id}-thumbnail`;
-        return getPreSignedUrl(ctx.env, key);
+        const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
+        return getPreSignedUrl(ctx.env, keys.thumbnail);
       },
     }),
     jsonUrl: t.field({
       type: "String",
       resolve: async (drawing, _, ctx) => {
-        // const key = getDrawingFilenames(drawing.id).json;
-        const key = drawing.id;
-        return getPreSignedUrl(ctx.env, key);
+        const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
+        return getPreSignedUrl(ctx.env, keys.json);
       },
     }),
   }),

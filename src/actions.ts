@@ -4,7 +4,6 @@ import { createDb } from "./db";
 import * as tables from "./db/schema";
 import { and, eq } from "drizzle-orm";
 import { exceedsStorageLimit } from "./lib/utils";
-import { getBucket } from "./lib/bucket";
 
 const saveDrawing = defineAction({
   input: z.object({
@@ -23,7 +22,7 @@ const saveDrawing = defineAction({
       });
     }
     const userId = user.id;
-    const bucket = getBucket(c.locals.env);
+    const bucket = c.locals.env.R2_BUCKET;
 
     const [drawing] = await db
       .select()
