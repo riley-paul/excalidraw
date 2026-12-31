@@ -20,7 +20,6 @@ fragment ShallowDrawing on DrawingObjectType {
 fragment Drawing on DrawingObjectType {
   ...ShallowDrawing
   jsonUrl
-  content
 }
 
 fragment Folder on FolderObjectType {

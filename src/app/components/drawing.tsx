@@ -1,10 +1,4 @@
-import {
-  Excalidraw,
-  exportToBlob,
-  Footer,
-  restore,
-  serializeAsJSON,
-} from "@excalidraw/excalidraw";
+import { Excalidraw, Footer, restore } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "usehooks-ts";
@@ -19,8 +13,8 @@ import { useBlocker } from "@tanstack/react-router";
 import { ignoreDirtyAtom, jotaiStore } from "@/app/lib/store";
 import { GetDrawingDocument } from "../gql.gen";
 import { useApolloClient, useSuspenseQuery } from "@apollo/client/react";
-import useDrawingMutations from "@/app/hooks/mutations/use-drawing-mutations";
 import { toast } from "sonner";
+import saveDrawing from "../lib/save-drawing";
 
 type Props = { drawingId: string };
 
@@ -34,7 +28,6 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
 
   const { name, parentFolderId } = drawing;
 
-  const { saveDrawing } = useDrawingMutations();
   const { openFolder } = useFileTree();
 
   // State
@@ -54,34 +47,14 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
 
   const handleSave = async () => {
     if (!excalidrawAPI) return;
-
     setIsSaving(true);
-
     try {
-      const elements = excalidrawAPI.getSceneElements();
-      const appState = excalidrawAPI.getAppState();
-      const files = excalidrawAPI.getFiles();
-
-      const contentJson = serializeAsJSON(elements, appState, files, "local");
-      const content = new File([contentJson], `${drawingId}.json`, {
-        type: "application/json",
+      await saveDrawing({
+        drawingId,
+        api: excalidrawAPI,
+        cache: apolloClient.cache,
       });
-
-      const thumbnailBlobPromise = exportToBlob({
-        elements,
-        appState,
-        files,
-      }) as Promise<Blob>;
-      const thumbnailBlob = await thumbnailBlobPromise;
-      const thumbnail = new File([thumbnailBlob], `${drawingId}.png`, {
-        type: "image/png",
-      });
-
-      await saveDrawing({ drawingId, thumbnail, content });
-      apolloClient.cache.modify({
-        id: apolloClient.cache.identify(drawing),
-        fields: { content: () => contentJson },
-      });
+      toast.success("Drawing saved successfully");
       markAsClean();
     } catch (e) {
       console.error("Error saving drawing:", e);

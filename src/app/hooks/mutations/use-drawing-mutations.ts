@@ -6,16 +6,12 @@ import {
   GetDrawingsDocument,
   GetMeDocument,
   UpdateDrawingDocument,
-  type DrawingFragment,
 } from "@/app/gql.gen";
-import { useApolloClient, useMutation } from "@apollo/client/react";
+import { useMutation } from "@apollo/client/react";
 import { useParams, useRouter } from "@tanstack/react-router";
-import { actions } from "astro:actions";
-import { toast } from "sonner";
 
 export default function useDrawingMutations() {
   const router = useRouter();
-  const { cache } = useApolloClient();
   const currentDrawingId = useParams({
     strict: false,
     select: (s) => s.drawingId,
@@ -61,32 +57,6 @@ export default function useDrawingMutations() {
     },
   });
 
-  const saveDrawing = async (data: {
-    drawingId: string;
-    content: File;
-    thumbnail: File;
-  }) => {
-    const formData = new FormData();
-    formData.append("drawingId", data.drawingId);
-    formData.append("content", data.content);
-    formData.append("thumbnail", data.thumbnail);
-    const response = await actions.saveDrawing.orThrow(formData);
-
-    cache.modify<DrawingFragment>({
-      id: cache.identify({
-        __typename: "DrawingObjectType",
-        id: data.drawingId,
-      }),
-      fields: {
-        savedAt: () => response.savedAt,
-        updatedAt: () => response.updatedAt,
-        fileSize: () => response.fileSize,
-      },
-    });
-
-    toast.success("Drawing saved successfully!");
-  };
-
   const duplicateDrawingMutation = useMutation(DuplicateDrawingDocument, {
     refetchQueries: [
       GetDrawingsDocument,
@@ -109,6 +79,5 @@ export default function useDrawingMutations() {
     updateDrawingMutation,
     deleteDrawingMutation,
     duplicateDrawingMutation,
-    saveDrawing,
   };
 }
