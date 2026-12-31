@@ -29,7 +29,7 @@ const DrawingThumbnail: React.FC<{ drawing: ShallowDrawingFragment }> = ({
       ) : (
         <img
           className="h-full w-full object-contain"
-          src={`/thumbnail/${id}.png?cache=${savedAt}`}
+          src={drawing.thumbnailUrl}
           onError={() => setShowFallback(true)}
         />
       )}

@@ -181,4 +181,6 @@ builder.mutationFields((t) => ({
       return drawing;
     },
   }),
+
+  // requestDrawingUploadUrls
 }));

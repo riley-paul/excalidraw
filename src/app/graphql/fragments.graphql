@@ -14,10 +14,12 @@ fragment ShallowDrawing on DrawingObjectType {
   fileSize
   savedAt
   updatedAt
+  thumbnailUrl
 }
 
 fragment Drawing on DrawingObjectType {
   ...ShallowDrawing
+  jsonUrl
   content
 }
 
