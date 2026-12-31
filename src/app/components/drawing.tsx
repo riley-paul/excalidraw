@@ -59,9 +59,7 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
       markAsClean();
     } catch (e) {
       console.error("Error saving drawing:", e);
-      toast.error("Could not save drawing", {
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toast.error("Could not save drawing");
     } finally {
       setIsSaving(false);
     }
