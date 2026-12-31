@@ -102,10 +102,22 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
       fetchPolicy: "network-only",
     });
     if (!drawing) throw new Error("Drawing content not found");
-    const data = restore(JSON.parse(drawing.content ?? "{}"), null, null);
-    markAsClean();
-    setIsLoading(false);
-    return data;
+
+    try {
+      const res = await fetch(drawing.jsonUrl);
+      if (!res.ok) throw new Error("Could not fetch drawing content");
+      const content = await res.json();
+      return restore(content as any, null, null);
+    } catch (e) {
+      console.error("Error loading drawing:", e);
+      toast.error("Could not load drawing", {
+        description: e instanceof Error ? e.message : undefined,
+      });
+      return { elements: [], appState: {} };
+    } finally {
+      markAsClean();
+      setIsLoading(false);
+    }
   };
 
   // useInterval(handleSave, isDirty ? null : 1_000 * 60 * 2);
