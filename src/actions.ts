@@ -42,54 +42,6 @@ const ensureDrawingAccess = async (drawingId: string, c: ActionAPIContext) => {
   return drawing;
 };
 
-const saveDrawing = defineAction({
-  input: z.object({
-    drawingId: z.string(),
-    content: z.file(),
-    thumbnail: z.file(),
-  }),
-  accept: "form",
-  handler: async ({ drawingId, content, thumbnail }, c) => {
-    const db = createDb(c.locals.env);
-    const userId = ensureAuthorized(c);
-    const bucket = c.locals.env.R2_BUCKET;
-
-    await ensureDrawingAccess(drawingId, c);
-
-    const storageExceeded = await exceedsStorageLimit(
-      { env: c.locals.env, userId },
-      { id: drawingId, fileSize: content.size },
-    );
-
-    if (storageExceeded) {
-      throw new ActionError({
-        code: "CONTENT_TOO_LARGE",
-        message: "Saving this drawing would exceed your storage limit.",
-      });
-    }
-
-    const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
-
-    await Promise.all([
-      bucket.put(keys.json, content),
-      bucket.put(keys.thumbnail, thumbnail),
-    ]);
-
-    const [updated] = await db
-      .update(tables.Drawing)
-      .set({ savedAt: new Date().toISOString(), fileSize: content.size })
-      .where(
-        and(
-          eq(tables.Drawing.userId, userId),
-          eq(tables.Drawing.id, drawingId),
-        ),
-      )
-      .returning();
-
-    return updated;
-  },
-});
-
 const requestDrawingUpload = defineAction({
   input: z.object({ drawingId: z.string(), fileSize: z.number() }),
   handler: async ({ drawingId, fileSize }, c) => {
@@ -144,8 +96,4 @@ const registerDrawingUpload = defineAction({
   },
 });
 
-export const server = {
-  saveDrawing,
-  requestDrawingUpload,
-  registerDrawingUpload,
-};
+export const server = { requestDrawingUpload, registerDrawingUpload };
