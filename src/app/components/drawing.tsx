@@ -15,6 +15,7 @@ import { GetDrawingDocument } from "../gql.gen";
 import { useApolloClient, useSuspenseQuery } from "@apollo/client/react";
 import { toast } from "sonner";
 import saveDrawing from "../lib/save-drawing";
+import loadDrawing from "../lib/load-drawing";
 
 type Props = { drawingId: string };
 
@@ -68,23 +69,11 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
 
   const loadInitialData = async () => {
     setIsLoading(true);
-    const { data: { drawing } = {} } = await apolloClient.query({
-      query: GetDrawingDocument,
-      variables: { drawingId },
-      fetchPolicy: "network-only",
-    });
-    if (!drawing) throw new Error("Drawing content not found");
-
     try {
-      const res = await fetch(drawing.jsonUrl);
-      if (!res.ok) throw new Error("Could not fetch drawing content");
-      const content = await res.json();
-      return restore(content as any, null, null);
+      return loadDrawing({ drawingId, client: apolloClient });
     } catch (e) {
       console.error("Error loading drawing:", e);
-      toast.error("Could not load drawing", {
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toast.error("Could not load drawing");
       return { elements: [], appState: {} };
     } finally {
       markAsClean();
