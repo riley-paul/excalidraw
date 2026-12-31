@@ -24,22 +24,39 @@ export default async function saveDrawing({
     type: "application/json",
   });
 
-  const thumbnailBlobPromise = exportToBlob({
-    elements,
-    appState,
-    files,
-  }) as Promise<Blob>;
-  const thumbnailBlob = await thumbnailBlobPromise;
+  const thumbnailBlob: Blob = await exportToBlob({ elements, appState, files });
   const thumbnail = new File([thumbnailBlob], `${drawingId}.png`, {
     type: "image/png",
   });
 
-  const formData = new FormData();
-  formData.append("drawingId", drawingId);
-  formData.append("content", content);
-  formData.append("thumbnail", thumbnail);
+  const uploadUrls = await actions.requestDrawingUpload.orThrow({
+    drawingId,
+    fileSize: content.size,
+  });
 
-  const response = await actions.saveDrawing.orThrow(formData);
+  await Promise.all([
+    fetch(uploadUrls.jsonUrl, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+      body: content,
+    }),
+    fetch(uploadUrls.thumbnailUrl, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "image/png",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+      body: thumbnail,
+    }),
+  ]);
+
+  const response = await actions.registerDrawingUpload.orThrow({
+    drawingId,
+    fileSize: content.size,
+  });
 
   cache.modify<DrawingFragment>({
     id: cache.identify({
@@ -50,6 +67,7 @@ export default async function saveDrawing({
       savedAt: () => response.savedAt,
       updatedAt: () => response.updatedAt,
       fileSize: () => response.fileSize,
+      thumbnailUrl: () => response.thumbnailUrl,
     },
   });
 }

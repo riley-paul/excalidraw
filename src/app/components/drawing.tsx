@@ -1,4 +1,4 @@
-import { Excalidraw, Footer, restore } from "@excalidraw/excalidraw";
+import { Excalidraw, Footer } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "usehooks-ts";
