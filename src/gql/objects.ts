@@ -2,6 +2,7 @@ import { createDb } from "@/db";
 import { builder } from "./gql-builder";
 import * as table from "@/db/schema";
 import { eq, sum } from "drizzle-orm";
+import { getDrawingObjectKeys, getPreSignedUrl } from "@/lib/bucket";
 
 builder.drizzleObject("User", {
   name: "UserObjectType",
@@ -39,8 +40,23 @@ builder.drizzleObject("Drawing", {
       nullable: true,
       resolve: async (drawing, _, ctx) => {
         const bucket = ctx.env.R2_BUCKET;
-        const content = await bucket.get(drawing.id);
+        const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
+        const content = await bucket.get(keys.json);
         return content ? await content.text() : null;
+      },
+    }),
+    thumbnailUrl: t.field({
+      type: "String",
+      resolve: async (drawing, _, ctx) => {
+        const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
+        return getPreSignedUrl(ctx.env, keys.thumbnail);
+      },
+    }),
+    jsonUrl: t.field({
+      type: "String",
+      resolve: async (drawing, _, ctx) => {
+        const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
+        return getPreSignedUrl(ctx.env, keys.json);
       },
     }),
   }),

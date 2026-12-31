@@ -23,6 +23,7 @@
     {
       "binding": "R2_BUCKET",
       "bucket_name": "excalidraw",
+      "remote": true,
     },
   ],
   "d1_databases": [
