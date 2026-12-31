@@ -83,7 +83,6 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
         fields: { content: () => contentJson },
       });
       markAsClean();
-      toast.success("Drawing saved successfully!");
     } catch (e) {
       console.error("Error saving drawing:", e);
       toast.error("Could not save drawing", {

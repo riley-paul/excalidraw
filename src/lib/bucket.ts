@@ -9,29 +9,28 @@ type DrawingObjectKeys = {
 type Args = {
   userId: string;
   drawingId: string;
+  env: Env;
 };
 
 export function getDrawingObjectKeys({
   userId,
   drawingId,
+  env,
 }: Args): DrawingObjectKeys {
-  const prefix = `${userId}/drawings/${drawingId}`;
+  const prefix = [
+    env.NODE_ENV !== "production" ? "dev" : undefined,
+    userId,
+    "drawings",
+    drawingId,
+  ]
+    .filter(Boolean)
+    .join("/");
   return {
     json: `${prefix}/drawing.json`,
     thumbnail: `${prefix}/thumbnail.png`,
     assets: (id: string) => `${prefix}/assets/${id}`,
   };
 }
-
-export const getBucketName = (env: Env): string => {
-  if (env.NODE_ENV === "production") return "excalidraw";
-  return "excalidraw-dev";
-};
-
-export const getBucket = (env: Env): R2Bucket => {
-  if (env.NODE_ENV === "production") return env.R2_BUCKET;
-  return env.R2_BUCKET_DEV;
-};
 
 export async function getPreSignedUrl(
   env: Env,
@@ -45,8 +44,7 @@ export async function getPreSignedUrl(
     secretAccessKey: env.R2_SECRET_ACCESS_KEY,
   });
 
-  const bucketName = getBucketName(env);
-  const urlString = `https://${env.CF_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucketName}/${key}`;
+  const urlString = `https://${env.CF_ACCOUNT_ID}.r2.cloudflarestorage.com/${env.R2_BUCKET_NAME}/${key}`;
   const expireIn = method === "PUT" ? 300 : 3600;
 
   const url = new URL(urlString);

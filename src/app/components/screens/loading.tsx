@@ -4,7 +4,7 @@ import { Spinner } from "@radix-ui/themes";
 
 const LoadingScreen: React.FC = () => {
   return (
-    <Empty.Root className="absolute inset-0">
+    <Empty.Root className="h-screen w-full flex-1 flex-col items-center justify-center">
       <Empty.Media>
         <Spinner size="3" />
       </Empty.Media>
