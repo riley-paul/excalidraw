@@ -15,14 +15,8 @@ export default async function loadDrawing({
   const { data: { drawing } = {} } = await client.query({
     query: GetDrawingDocument,
     variables: { drawingId },
-    fetchPolicy: "network-only",
   });
 
   if (!drawing) throw new Error("Drawing not found");
-
-  const res = await fetch(drawing.jsonUrl);
-  if (!res.ok) return restore({}, null, null);
-
-  const content: any = await res.json();
-  return restore(content ?? {}, null, null);
+  return restore(JSON.parse(drawing.content ?? "{}"), null, null);
 }
