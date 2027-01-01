@@ -52,13 +52,6 @@ builder.drizzleObject("Drawing", {
         return getPreSignedUrl(ctx.env, keys.thumbnail);
       },
     }),
-    jsonUrl: t.field({
-      type: "String",
-      resolve: async (drawing, _, ctx) => {
-        const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
-        return getPreSignedUrl(ctx.env, keys.json);
-      },
-    }),
   }),
 });
 

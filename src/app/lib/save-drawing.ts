@@ -102,6 +102,7 @@ export default async function saveDrawing({
       updatedAt: () => response.updatedAt,
       fileSize: () => response.fileSize,
       thumbnailUrl: () => response.thumbnailUrl,
+      content: () => contentJson,
     },
   });
 }
