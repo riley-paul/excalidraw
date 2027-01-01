@@ -15,7 +15,8 @@ import { GetDrawingDocument } from "../gql.gen";
 import { useApolloClient, useSuspenseQuery } from "@apollo/client/react";
 import { toast } from "sonner";
 import saveDrawing from "../lib/save-drawing";
-import loadDrawing from "../lib/load-drawing";
+import { loadDrawingFiles, loadDrawing } from "../lib/load-drawing";
+import type { RestoredDataState } from "@excalidraw/excalidraw/data/restore";
 
 type Props = { drawingId: string };
 
@@ -36,6 +37,9 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [excalidrawAPI, setExcalidrawAPI] =
     useState<ExcalidrawImperativeAPI | null>(null);
+  const [initialData, setInitialData] = useState<RestoredDataState | null>(
+    null,
+  );
 
   // Effects
   useDocumentTitle(name);
@@ -68,16 +72,44 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
   const loadInitialData = async () => {
     setIsLoading(true);
     try {
-      return loadDrawing({ drawingId, client: apolloClient });
+      const data = await loadDrawing({ drawingId, client: apolloClient });
+      setInitialData(data);
+      return data;
     } catch (e) {
       console.error("Error loading drawing:", e);
       toast.error("Could not load drawing");
       return { elements: [], appState: {} };
     } finally {
-      markAsClean();
       setIsLoading(false);
     }
   };
+
+  // The API becomes available on mount, before initialData resolves, so wait
+  // for both before loading the image files into the scene.
+  useEffect(() => {
+    if (!excalidrawAPI || !initialData) return;
+    let cancelled = false;
+
+    loadDrawingFiles({
+      drawingId,
+      elements: initialData.elements,
+      onFile: (file) => {
+        if (!cancelled) excalidrawAPI.addFiles([file]);
+      },
+    })
+      .catch((e) => {
+        if (cancelled) return;
+        console.error("Error loading drawing images:", e);
+        toast.error("Could not load some images");
+      })
+      .finally(() => {
+        if (!cancelled) markAsClean();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [excalidrawAPI, initialData]);
 
   // useInterval(handleSave, isDirty ? null : 1_000 * 60 * 2);
 

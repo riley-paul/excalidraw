@@ -43,8 +43,12 @@ const ensureDrawingAccess = async (drawingId: string, c: ActionAPIContext) => {
 };
 
 const requestDrawingUpload = defineAction({
-  input: z.object({ drawingId: z.string(), fileSize: z.number() }),
-  handler: async ({ drawingId, fileSize }, c) => {
+  input: z.object({
+    drawingId: z.string(),
+    fileIds: z.string().array(),
+    fileSize: z.number(),
+  }),
+  handler: async ({ drawingId, fileIds, fileSize }, c) => {
     const userId = ensureAuthorized(c);
     await ensureDrawingAccess(drawingId, c);
 
@@ -62,14 +66,19 @@ const requestDrawingUpload = defineAction({
 
     const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
 
-    const jsonUrl = await getPreSignedUrl(c.locals.env, keys.json, "PUT");
-    const thumbnailUrl = await getPreSignedUrl(
-      c.locals.env,
-      keys.thumbnail,
-      "PUT",
+    const [jsonUrl, thumbnailUrl, ...assetUrls] = await Promise.all([
+      getPreSignedUrl(c.locals.env, keys.json, "PUT"),
+      getPreSignedUrl(c.locals.env, keys.thumbnail, "PUT"),
+      ...fileIds.map((fileId) =>
+        getPreSignedUrl(c.locals.env, keys.assets(fileId), "PUT"),
+      ),
+    ]);
+
+    const fileUrls = Object.fromEntries(
+      fileIds.map((fileId, index) => [fileId, assetUrls[index]]),
     );
 
-    return { jsonUrl, thumbnailUrl };
+    return { jsonUrl, thumbnailUrl, fileUrls };
   },
 });
 
@@ -96,4 +105,27 @@ const registerDrawingUpload = defineAction({
   },
 });
 
-export const server = { requestDrawingUpload, registerDrawingUpload };
+const getDrawingFileUrls = defineAction({
+  input: z.object({ drawingId: z.string(), fileIds: z.string().array() }),
+  handler: async ({ drawingId, fileIds }, c) => {
+    const userId = ensureAuthorized(c);
+    await ensureDrawingAccess(drawingId, c);
+
+    const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
+    const urls = await Promise.all(
+      fileIds.map((fileId) =>
+        getPreSignedUrl(c.locals.env, keys.assets(fileId)),
+      ),
+    );
+
+    return Object.fromEntries(
+      fileIds.map((fileId, index) => [fileId, urls[index]]),
+    );
+  },
+});
+
+export const server = {
+  requestDrawingUpload,
+  registerDrawingUpload,
+  getDrawingFileUrls,
+};
