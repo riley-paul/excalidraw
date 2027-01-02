@@ -7,7 +7,6 @@ import {
 import { createDb } from "./db";
 import * as tables from "./db/schema";
 import { and, eq } from "drizzle-orm";
-import { exceedsStorageLimit } from "./lib/utils";
 import { getDrawingObjectKeys, getPreSignedUrl } from "./lib/bucket";
 
 const ensureAuthorized = (c: ActionAPIContext) => {

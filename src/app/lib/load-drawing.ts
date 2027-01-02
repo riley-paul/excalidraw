@@ -2,10 +2,7 @@ import type { ApolloClient } from "@apollo/client";
 import { GetDrawingDocument } from "../gql.gen";
 import { restore } from "@excalidraw/excalidraw";
 import type { RestoredDataState } from "@excalidraw/excalidraw/data/restore";
-import type {
-  ExcalidrawElement,
-  FileId,
-} from "@excalidraw/excalidraw/element/types";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFileData, DataURL } from "@excalidraw/excalidraw/types";
 import { actions } from "astro:actions";
 
