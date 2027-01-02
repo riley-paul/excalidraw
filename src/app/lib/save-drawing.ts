@@ -20,6 +20,14 @@ export default async function saveDrawing({
   drawingId,
   client,
 }: SaveDrawingArgs) {
+  const { data: { drawing } = {} } = await client.query({
+    query: GetDrawingDocument,
+    variables: { drawingId },
+  });
+
+  if (!drawing) throw new Error("Drawing not found");
+  const uploadedFilesIds = new Set(drawing.uploadedAssets.map(({ id }) => id));
+
   const elements = api.getSceneElements();
   const appState = api.getAppState();
   const files = api.getFiles();
@@ -43,8 +51,7 @@ export default async function saveDrawing({
     (fileId) => {
       const file = files[fileId];
 
-      // TODO: Return list of already uploaded files from the server to avoid re-uploading them
-      if (!file) return Promise.resolve();
+      if (!file || uploadedFilesIds.has(fileId)) return Promise.resolve();
 
       return (async () => {
         const blob = await dataURLToBlob(file.dataURL);
