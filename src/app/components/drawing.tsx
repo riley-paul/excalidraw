@@ -57,7 +57,7 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
       await saveDrawing({
         drawingId,
         api: excalidrawAPI,
-        cache: apolloClient.cache,
+        client: apolloClient,
       });
       toast.success("Drawing saved successfully");
       markAsClean();

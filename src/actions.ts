@@ -7,7 +7,7 @@ import {
 import { createDb } from "./db";
 import * as tables from "./db/schema";
 import { and, eq } from "drizzle-orm";
-import { getDrawingObjectKeys, getPreSignedUrl } from "./lib/bucket";
+import { getDrawingObjectKeys } from "./lib/bucket";
 
 const ensureAuthorized = (c: ActionAPIContext) => {
   const user = c.locals.user;
@@ -76,8 +76,7 @@ const uploadDrawing = defineAction({
       )
       .returning();
 
-    const thumbnailUrl = await getPreSignedUrl(c.locals.env, keys.thumbnail);
-    return { ...updated, thumbnailUrl };
+    return updated;
   },
 });
 

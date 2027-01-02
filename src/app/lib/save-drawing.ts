@@ -1,7 +1,7 @@
-import type { ApolloCache } from "@apollo/client";
+import type { ApolloClient } from "@apollo/client";
 import { exportToBlob, serializeAsJSON } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import type { DrawingFragment } from "../gql.gen";
+import { GetDrawingDocument } from "../gql.gen";
 import { actions } from "astro:actions";
 
 async function dataURLToBlob(dataURL: string): Promise<Blob> {
@@ -12,13 +12,13 @@ async function dataURLToBlob(dataURL: string): Promise<Blob> {
 type SaveDrawingArgs = {
   api: ExcalidrawImperativeAPI;
   drawingId: string;
-  cache: ApolloCache;
+  client: ApolloClient;
 };
 
 export default async function saveDrawing({
   api,
   drawingId,
-  cache,
+  client,
 }: SaveDrawingArgs) {
   const elements = api.getSceneElements();
   const appState = api.getAppState();
@@ -66,19 +66,11 @@ export default async function saveDrawing({
   formData.set("thumbnail", thumbnail);
   formData.set("fileSize", content.size.toString());
 
-  const response = await actions.uploadDrawing.orThrow(formData);
+  await actions.uploadDrawing.orThrow(formData);
 
-  cache.modify<DrawingFragment>({
-    id: cache.identify({
-      __typename: "DrawingObjectType",
-      id: drawingId,
-    }),
-    fields: {
-      savedAt: () => response.savedAt,
-      updatedAt: () => response.updatedAt,
-      fileSize: () => response.fileSize,
-      thumbnailUrl: () => response.thumbnailUrl,
-      content: () => contentJson,
-    },
+  client.query({
+    query: GetDrawingDocument,
+    variables: { drawingId },
+    fetchPolicy: "network-only",
   });
 }
