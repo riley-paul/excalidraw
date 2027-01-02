@@ -26,6 +26,15 @@ builder.drizzleObject("User", {
   }),
 });
 
+const DrawingAsset = builder
+  .objectRef<{ id: string; url: string }>("StringEntry")
+  .implement({
+    fields: (t) => ({
+      id: t.exposeString("id"),
+      url: t.exposeString("url"),
+    }),
+  });
+
 builder.drizzleObject("Drawing", {
   name: "DrawingObjectType",
   fields: (t) => ({
@@ -50,6 +59,22 @@ builder.drizzleObject("Drawing", {
       resolve: async (drawing, _, ctx) => {
         const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
         return getPreSignedUrl(ctx.env, keys.thumbnail);
+      },
+    }),
+    uploadedAssets: t.field({
+      type: [DrawingAsset],
+      resolve: async (drawing, _, ctx) => {
+        const bucket = ctx.env.R2_BUCKET;
+        const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
+        const assets = await bucket.list({ prefix: `${keys.prefix}/assets` });
+        const assetKeys = assets.objects.map((obj) => obj.key);
+        const assetUrls = await Promise.all(
+          assetKeys.map((key) => getPreSignedUrl(ctx.env, key)),
+        );
+        return assetKeys.map((key, index) => ({
+          id: key.split("/").pop() || "",
+          url: assetUrls[index],
+        }));
       },
     }),
   }),

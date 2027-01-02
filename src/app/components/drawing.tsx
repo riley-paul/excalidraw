@@ -91,8 +91,8 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
     let cancelled = false;
 
     loadDrawingFiles({
+      client: apolloClient,
       drawingId,
-      elements: initialData.elements,
       onFile: (file) => {
         if (!cancelled) excalidrawAPI.addFiles([file]);
       },

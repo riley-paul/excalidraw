@@ -20,6 +20,10 @@ fragment ShallowDrawing on DrawingObjectType {
 fragment Drawing on DrawingObjectType {
   ...ShallowDrawing
   content
+  uploadedAssets {
+    id
+    url
+  }
 }
 
 fragment Folder on FolderObjectType {

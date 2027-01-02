@@ -108,27 +108,7 @@ const uploadDrawingAsset = defineAction({
   },
 });
 
-const getDrawingFileUrls = defineAction({
-  input: z.object({ drawingId: z.string(), fileIds: z.string().array() }),
-  handler: async ({ drawingId, fileIds }, c) => {
-    const userId = ensureAuthorized(c);
-    await ensureDrawingAccess(drawingId, c);
-
-    const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
-    const urls = await Promise.all(
-      fileIds.map((fileId) =>
-        getPreSignedUrl(c.locals.env, keys.assets(fileId)),
-      ),
-    );
-
-    return Object.fromEntries(
-      fileIds.map((fileId, index) => [fileId, urls[index]]),
-    );
-  },
-});
-
 export const server = {
   uploadDrawing,
   uploadDrawingAsset,
-  getDrawingFileUrls,
 };
