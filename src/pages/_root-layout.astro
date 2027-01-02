@@ -17,10 +17,23 @@ import "@fontsource-variable/assistant";
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 
+    <!--
+      Excalifont's Latin subset (the default Excalidraw font). The filename is
+      content-hashed, so update it when upgrading @excalidraw/excalidraw.
+    -->
+    <link
+      rel="preload"
+      href="/fonts/Excalifont/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
     <title>Excalidraw Lite</title>
     <script>
+      // Excalidraw's font URIs already include the `fonts/` prefix.
       // @ts-expect-error
-      window.EXCALIDRAW_ASSET_PATH = "/fonts";
+      window.EXCALIDRAW_ASSET_PATH = "/";
     </script>
   </head>
   <body>
