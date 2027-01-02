@@ -44,12 +44,16 @@ export async function getPreSignedUrl(
   return signed.url;
 }
 
+function normalizePrefix(folder: string): string {
+  const trimmed = folder.replace(/^\/+|\/+$/g, "");
+  return trimmed ? `${trimmed}/` : "";
+}
+
 export async function getFolderSize(
   bucket: R2Bucket,
   prefix: string,
 ): Promise<number> {
-  // Ensure trailing slash so "folder" doesn't match "folder-2"
-  const normalizedPrefix = prefix.endsWith("/") ? prefix : `${prefix}/`;
+  const normalizedPrefix = normalizePrefix(prefix);
 
   let totalBytes = 0;
   let cursor: string | undefined;
@@ -68,4 +72,76 @@ export async function getFolderSize(
   } while (cursor);
 
   return totalBytes;
+}
+
+export async function copyFolder(
+  bucket: R2Bucket,
+  sourceFolder: string,
+  targetFolder: string,
+  concurrency = 6,
+): Promise<number> {
+  const srcPrefix = normalizePrefix(sourceFolder);
+  const dstPrefix = normalizePrefix(targetFolder);
+
+  if (!srcPrefix || srcPrefix === dstPrefix) {
+    throw new Error(
+      "Source and target folders must be non-empty and distinct.",
+    );
+  }
+
+  // 1. Collect all keys across pages using `truncated` + `cursor`
+  const keys: string[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const page = await bucket.list({ prefix: srcPrefix, cursor });
+    for (const obj of page.objects) {
+      keys.push(obj.key);
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+
+  // 2. Copy in small parallel batches, swapping only the leading folder prefix
+  for (let i = 0; i < keys.length; i += concurrency) {
+    const batch = keys.slice(i, i + concurrency);
+
+    await Promise.all(
+      batch.map(async (srcKey) => {
+        const relativeKey = srcKey.slice(srcPrefix.length);
+        const dstKey = `${dstPrefix}${relativeKey}`;
+
+        const obj = await bucket.get(srcKey);
+        if (!obj) return; // Deleted between list() and get()
+
+        await bucket.put(dstKey, obj.body, {
+          httpMetadata: obj.httpMetadata,
+          customMetadata: obj.customMetadata,
+          storageClass: obj.storageClass,
+        });
+      }),
+    );
+  }
+
+  return keys.length;
+}
+
+export async function deleteFolder(
+  bucket: R2Bucket,
+  prefix: string,
+): Promise<number> {
+  const normalizedPrefix = normalizePrefix(prefix);
+  let cursor: string | undefined;
+  let deleted = 0;
+
+  do {
+    const listed = await bucket.list({ prefix: normalizedPrefix, cursor });
+    const keys = listed.objects.map((obj) => obj.key);
+    if (keys.length > 0) {
+      await bucket.delete(keys);
+      deleted += keys.length;
+    }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+
+  return deleted;
 }

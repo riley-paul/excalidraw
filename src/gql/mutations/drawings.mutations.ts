@@ -4,7 +4,7 @@ import * as tables from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { exceedsStorageLimit } from "@/lib/utils";
-import { getDrawingObjectKeys } from "@/lib/bucket";
+import { copyFolder, deleteFolder, getDrawingObjectKeys } from "@/lib/bucket";
 
 const CreateDrawingInput = builder.inputType("CreateDrawingInput", {
   fields: (t) => ({
@@ -104,17 +104,9 @@ builder.mutationFields((t) => ({
       const oldKeys = getDrawingObjectKeys({ drawingId, ...ctx });
       const newKeys = getDrawingObjectKeys({ drawingId: newDrawingId, ...ctx });
 
-      const content = await bucket.get(oldKeys.json);
-      if (!content) {
-        throw new ActionError({
-          code: "NOT_FOUND",
-          message: `Content for drawing with id ${drawingId} not found.`,
-        });
-      }
-
       const storageExceeded = await exceedsStorageLimit(ctx, {
         id: newDrawingId,
-        fileSize: content.size,
+        fileSize: drawing.fileSize ?? 0,
       });
 
       if (storageExceeded) {
@@ -124,30 +116,18 @@ builder.mutationFields((t) => ({
         });
       }
 
-      const thumbnail = await bucket.get(oldKeys.thumbnail);
-
-      const insertDrawingPromise = db
-        .insert(tables.Drawing)
-        .values({
-          id: newDrawingId,
-          name: `${drawing.name} (copy)`,
-          userId: ctx.userId,
-          parentFolderId: drawing.parentFolderId,
-          fileSize: drawing.fileSize,
-        })
-        .returning();
-      const uploadContentPromise = bucket.put(
-        newKeys.json,
-        await content.arrayBuffer(),
-      );
-      const uploadThumbnailPromise = thumbnail
-        ? bucket.put(newKeys.thumbnail, await thumbnail.arrayBuffer())
-        : Promise.resolve();
-
       const [[newDrawing]] = await Promise.all([
-        insertDrawingPromise,
-        uploadContentPromise,
-        uploadThumbnailPromise,
+        db
+          .insert(tables.Drawing)
+          .values({
+            id: newDrawingId,
+            name: `${drawing.name} (copy)`,
+            userId: ctx.userId,
+            parentFolderId: drawing.parentFolderId,
+            fileSize: drawing.fileSize,
+          })
+          .returning(),
+        copyFolder(bucket, oldKeys.prefix, newKeys.prefix, 10),
       ]);
 
       return db.query.Drawing.findFirst(
@@ -180,8 +160,7 @@ builder.mutationFields((t) => ({
       const keys = getDrawingObjectKeys({ drawingId, ...ctx });
 
       await db.delete(tables.Drawing).where(eq(tables.Drawing.id, drawingId));
-      await bucket.delete(keys.json);
-      await bucket.delete(keys.thumbnail);
+      await deleteFolder(bucket, keys.prefix);
 
       return drawing;
     },
