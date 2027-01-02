@@ -43,3 +43,29 @@ export async function getPreSignedUrl(
 
   return signed.url;
 }
+
+export async function getFolderSize(
+  bucket: R2Bucket,
+  prefix: string,
+): Promise<number> {
+  // Ensure trailing slash so "folder" doesn't match "folder-2"
+  const normalizedPrefix = prefix.endsWith("/") ? prefix : `${prefix}/`;
+
+  let totalBytes = 0;
+  let cursor: string | undefined;
+
+  do {
+    const listed = await bucket.list({
+      prefix: normalizedPrefix,
+      cursor,
+    });
+
+    for (const object of listed.objects) {
+      totalBytes += object.size;
+    }
+
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+
+  return totalBytes;
+}

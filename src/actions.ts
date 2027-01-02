@@ -7,7 +7,7 @@ import {
 import { createDb } from "./db";
 import * as tables from "./db/schema";
 import { and, eq } from "drizzle-orm";
-import { getDrawingObjectKeys } from "./lib/bucket";
+import { getDrawingObjectKeys, getFolderSize } from "./lib/bucket";
 
 const ensureAuthorized = (c: ActionAPIContext) => {
   const user = c.locals.user;
@@ -46,10 +46,9 @@ const uploadDrawing = defineAction({
     drawingId: z.string(),
     content: z.file(),
     thumbnail: z.file(),
-    fileSize: z.number(),
   }),
   accept: "form",
-  handler: async ({ drawingId, content, thumbnail, fileSize }, c) => {
+  handler: async ({ drawingId, content, thumbnail }, c) => {
     const db = createDb(c.locals.env);
     const userId = ensureAuthorized(c);
     const bucket = c.locals.env.R2_BUCKET;
@@ -64,6 +63,8 @@ const uploadDrawing = defineAction({
         httpMetadata: { contentType: "image/png" },
       }),
     ]);
+
+    const fileSize = await getFolderSize(bucket, keys.prefix);
 
     const [updated] = await db
       .update(tables.Drawing)

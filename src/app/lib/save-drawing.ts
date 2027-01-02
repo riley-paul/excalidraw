@@ -1,7 +1,7 @@
 import type { ApolloClient } from "@apollo/client";
 import { exportToBlob, serializeAsJSON } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { GetDrawingDocument } from "../gql.gen";
+import { GetDrawingDocument, GetMeDocument } from "../gql.gen";
 import { actions } from "astro:actions";
 
 async function dataURLToBlob(dataURL: string): Promise<Blob> {
@@ -64,7 +64,6 @@ export default async function saveDrawing({
   formData.set("drawingId", drawingId);
   formData.set("content", content);
   formData.set("thumbnail", thumbnail);
-  formData.set("fileSize", content.size.toString());
 
   await actions.uploadDrawing.orThrow(formData);
 
@@ -73,4 +72,5 @@ export default async function saveDrawing({
     variables: { drawingId },
     fetchPolicy: "network-only",
   });
+  client.refetchQueries({ include: [GetMeDocument] });
 }

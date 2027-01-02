@@ -66,7 +66,7 @@ builder.drizzleObject("Drawing", {
       resolve: async (drawing, _, ctx) => {
         const bucket = ctx.env.R2_BUCKET;
         const keys = getDrawingObjectKeys({ drawingId: drawing.id, ...ctx });
-        const assets = await bucket.list({ prefix: `${keys.prefix}/assets` });
+        const assets = await bucket.list({ prefix: `${keys.prefix}/assets/` });
         const assetKeys = assets.objects.map((obj) => obj.key);
         const assetUrls = await Promise.all(
           assetKeys.map((key) => getPreSignedUrl(ctx.env, key)),
