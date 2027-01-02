@@ -1,27 +1,18 @@
 import { AwsClient } from "aws4fetch";
 
-type DrawingObjectKeys = {
-  json: string;
-  thumbnail: string;
-  assets: (id: string) => string;
-};
-
 type Args = {
   drawingId: string;
   userId: string;
   env: Env;
 };
 
-export function getDrawingObjectKeys({
-  userId,
-  drawingId,
-  env,
-}: Args): DrawingObjectKeys {
+export function getDrawingObjectKeys({ userId, drawingId, env }: Args) {
   const isProd = env.NODE_ENV === "production";
   const prefix = [isProd ? undefined : "dev", userId, "drawings", drawingId]
     .filter(Boolean)
     .join("/");
   return {
+    prefix,
     json: `${prefix}/drawing.json`,
     thumbnail: `${prefix}/thumbnail.png`,
     assets: (id: string) => `${prefix}/assets/${id}`,

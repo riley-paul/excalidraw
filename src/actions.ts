@@ -66,27 +66,43 @@ const requestDrawingUpload = defineAction({
 
     const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
 
-    const [jsonUrl, thumbnailUrl, ...assetUrls] = await Promise.all([
-      getPreSignedUrl(c.locals.env, keys.json, "PUT"),
-      getPreSignedUrl(c.locals.env, keys.thumbnail, "PUT"),
-      ...fileIds.map((fileId) =>
+    const assetUrls = await Promise.all(
+      fileIds.map((fileId) =>
         getPreSignedUrl(c.locals.env, keys.assets(fileId), "PUT"),
       ),
-    ]);
+    );
 
     const fileUrls = Object.fromEntries(
       fileIds.map((fileId, index) => [fileId, assetUrls[index]]),
     );
 
-    return { jsonUrl, thumbnailUrl, fileUrls };
+    return { fileUrls };
   },
 });
 
 const registerDrawingUpload = defineAction({
-  input: z.object({ drawingId: z.string(), fileSize: z.number() }),
-  handler: async ({ drawingId, fileSize }, c) => {
+  input: z.object({
+    drawingId: z.string(),
+    content: z.file(),
+    thumbnail: z.file(),
+    fileSize: z.number(),
+  }),
+  accept: "form",
+  handler: async ({ drawingId, content, thumbnail, fileSize }, c) => {
     const db = createDb(c.locals.env);
     const userId = ensureAuthorized(c);
+    const bucket = c.locals.env.R2_BUCKET;
+
+    const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
+
+    await Promise.all([
+      bucket.put(keys.json, content.stream(), {
+        httpMetadata: { contentType: "application/json" },
+      }),
+      bucket.put(keys.thumbnail, thumbnail.stream(), {
+        httpMetadata: { contentType: "image/png" },
+      }),
+    ]);
 
     const [updated] = await db
       .update(tables.Drawing)
@@ -99,7 +115,6 @@ const registerDrawingUpload = defineAction({
       )
       .returning();
 
-    const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
     const thumbnailUrl = await getPreSignedUrl(c.locals.env, keys.thumbnail);
     return { ...updated, thumbnailUrl };
   },

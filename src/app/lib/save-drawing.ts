@@ -67,30 +67,15 @@ export default async function saveDrawing({
     },
   );
 
-  await Promise.all([
-    fetch(uploadUrls.jsonUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
-      body: content,
-    }),
-    fetch(uploadUrls.thumbnailUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
-      body: thumbnail,
-    }),
-    ...fileUploads,
-  ]);
+  await Promise.all(fileUploads);
 
-  const response = await actions.registerDrawingUpload.orThrow({
-    drawingId,
-    fileSize: content.size,
-  });
+  const formData = new FormData();
+  formData.set("drawingId", drawingId);
+  formData.set("content", content);
+  formData.set("thumbnail", thumbnail);
+  formData.set("fileSize", content.size.toString());
+
+  const response = await actions.registerDrawingUpload.orThrow(formData);
 
   cache.modify<DrawingFragment>({
     id: cache.identify({
