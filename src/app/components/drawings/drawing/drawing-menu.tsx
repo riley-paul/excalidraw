@@ -98,8 +98,9 @@ const DrawingMenu: React.FC<Props> = ({ drawing, isOpen, setIsOpen }) => {
   };
 
   const handleDuplicateDrawing = async () => {
+    const toastId = toast.loading("Duplicating drawing...");
     await duplicateDrawing({ variables: { drawingId: drawing.id } });
-    toast.success(`Duplicated drawing "${drawing.name}"`);
+    toast.success(`Duplicated drawing "${drawing.name}"`, { id: toastId });
   };
 
   return (
