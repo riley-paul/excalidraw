@@ -9,6 +9,7 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
     "db:studio": "drizzle-kit studio",
+    "bucket:migrate": "tsx scripts/migrate-bucket.ts",
     "cf-typegen": "wrangler types",
     "gql-typegen": "graphql-codegen",
     "build": "astro build",

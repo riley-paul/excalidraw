@@ -18,15 +18,6 @@ export function getDrawingObjectKeys({
   env,
 }: Args): DrawingObjectKeys {
   const isProd = env.NODE_ENV === "production";
-
-  if (isProd) {
-    return {
-      json: drawingId,
-      thumbnail: `${drawingId}-thumbnail`,
-      assets: (id: string) => `${drawingId}-asset-${id}`,
-    };
-  }
-
   const prefix = [isProd ? undefined : "dev", userId, "drawings", drawingId]
     .filter(Boolean)
     .join("/");
