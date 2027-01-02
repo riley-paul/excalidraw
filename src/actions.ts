@@ -42,45 +42,7 @@ const ensureDrawingAccess = async (drawingId: string, c: ActionAPIContext) => {
   return drawing;
 };
 
-const requestDrawingUpload = defineAction({
-  input: z.object({
-    drawingId: z.string(),
-    fileIds: z.string().array(),
-    fileSize: z.number(),
-  }),
-  handler: async ({ drawingId, fileIds, fileSize }, c) => {
-    const userId = ensureAuthorized(c);
-    await ensureDrawingAccess(drawingId, c);
-
-    const storageExceeded = await exceedsStorageLimit(
-      { env: c.locals.env, userId },
-      { id: drawingId, fileSize },
-    );
-
-    if (storageExceeded) {
-      throw new ActionError({
-        code: "CONTENT_TOO_LARGE",
-        message: "Saving this drawing would exceed your storage limit.",
-      });
-    }
-
-    const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
-
-    const assetUrls = await Promise.all(
-      fileIds.map((fileId) =>
-        getPreSignedUrl(c.locals.env, keys.assets(fileId), "PUT"),
-      ),
-    );
-
-    const fileUrls = Object.fromEntries(
-      fileIds.map((fileId, index) => [fileId, assetUrls[index]]),
-    );
-
-    return { fileUrls };
-  },
-});
-
-const registerDrawingUpload = defineAction({
+const uploadDrawing = defineAction({
   input: z.object({
     drawingId: z.string(),
     content: z.file(),
@@ -120,6 +82,33 @@ const registerDrawingUpload = defineAction({
   },
 });
 
+const uploadDrawingAsset = defineAction({
+  input: z.object({
+    drawingId: z.string(),
+    fileId: z.string(),
+    file: z.file(),
+  }),
+  accept: "form",
+  handler: async ({ drawingId, fileId, file }, c) => {
+    const userId = ensureAuthorized(c);
+    await ensureDrawingAccess(drawingId, c);
+
+    const bucket = c.locals.env.R2_BUCKET;
+    const keys = getDrawingObjectKeys({ drawingId, userId, env: c.locals.env });
+    const key = keys.assets(fileId);
+
+    const existingObject = await bucket.head(key);
+
+    if (existingObject) return { success: true };
+
+    await bucket.put(keys.assets(fileId), file.stream(), {
+      httpMetadata: { contentType: file.type },
+    });
+
+    return { success: true };
+  },
+});
+
 const getDrawingFileUrls = defineAction({
   input: z.object({ drawingId: z.string(), fileIds: z.string().array() }),
   handler: async ({ drawingId, fileIds }, c) => {
@@ -140,7 +129,7 @@ const getDrawingFileUrls = defineAction({
 });
 
 export const server = {
-  requestDrawingUpload,
-  registerDrawingUpload,
+  uploadDrawing,
+  uploadDrawingAsset,
   getDrawingFileUrls,
 };

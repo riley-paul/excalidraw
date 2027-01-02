@@ -39,30 +39,21 @@ export default async function saveDrawing({
     return acc;
   }, new Set<string>());
 
-  const uploadUrls = await actions.requestDrawingUpload.orThrow({
-    drawingId,
-    fileIds: Array.from(activeFileIds),
-    fileSize: content.size,
-  });
-
   const fileUploads: Promise<void>[] = Array.from(activeFileIds).map(
     (fileId) => {
       const file = files[fileId];
-      const uploadUrl = uploadUrls.fileUrls[fileId];
 
       // TODO: Return list of already uploaded files from the server to avoid re-uploading them
-      if (!file || !uploadUrl) return Promise.resolve();
+      if (!file) return Promise.resolve();
 
       return (async () => {
         const blob = await dataURLToBlob(file.dataURL);
-        await fetch(uploadUrl, {
-          method: "PUT",
-          headers: {
-            "Content-Type": file.mimeType,
-            "Cache-Control": "public, max-age=31536000, immutable",
-          },
-          body: blob,
-        });
+        const formData = new FormData();
+        formData.append("drawingId", drawingId);
+        formData.append("fileId", fileId);
+        formData.append("file", blob, fileId);
+
+        await actions.uploadDrawingAsset.orThrow(formData);
       })();
     },
   );
@@ -75,7 +66,7 @@ export default async function saveDrawing({
   formData.set("thumbnail", thumbnail);
   formData.set("fileSize", content.size.toString());
 
-  const response = await actions.registerDrawingUpload.orThrow(formData);
+  const response = await actions.uploadDrawing.orThrow(formData);
 
   cache.modify<DrawingFragment>({
     id: cache.identify({
