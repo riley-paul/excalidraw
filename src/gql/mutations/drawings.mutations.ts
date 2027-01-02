@@ -104,18 +104,6 @@ builder.mutationFields((t) => ({
       const oldKeys = getDrawingObjectKeys({ drawingId, ...ctx });
       const newKeys = getDrawingObjectKeys({ drawingId: newDrawingId, ...ctx });
 
-      const storageExceeded = await exceedsStorageLimit(ctx, {
-        id: newDrawingId,
-        fileSize: drawing.fileSize ?? 0,
-      });
-
-      if (storageExceeded) {
-        throw new ActionError({
-          code: "CONTENT_TOO_LARGE",
-          message: "Duplicating this drawing would exceed your storage limit.",
-        });
-      }
-
       const [[newDrawing]] = await Promise.all([
         db
           .insert(tables.Drawing)
