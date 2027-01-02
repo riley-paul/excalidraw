@@ -1,7 +1,7 @@
 import { Excalidraw, Footer } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useEffect, useState } from "react";
-import { useDocumentTitle } from "usehooks-ts";
+import { useDocumentTitle, useInterval } from "usehooks-ts";
 import { Button, Spinner, Text } from "@radix-ui/themes";
 import RadixProvider from "@/app/components/ui/radix-provider";
 import { SaveIcon } from "lucide-react";
@@ -52,6 +52,7 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
 
   const handleSave = async () => {
     if (!excalidrawAPI) return;
+    const toastId = toast.loading("Saving drawing...");
     setIsSaving(true);
     try {
       await saveDrawing({
@@ -59,11 +60,11 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
         api: excalidrawAPI,
         client: apolloClient,
       });
-      toast.success("Drawing saved successfully");
+      toast.success("Drawing saved successfully", { id: toastId });
       markAsClean();
     } catch (e) {
       console.error("Error saving drawing:", e);
-      toast.error("Could not save drawing");
+      toast.error("Could not save drawing", { id: toastId });
     } finally {
       setIsSaving(false);
     }
@@ -111,7 +112,7 @@ const Drawing: React.FC<Props> = ({ drawingId }) => {
     };
   }, [excalidrawAPI, initialData]);
 
-  // useInterval(handleSave, isDirty ? null : 1_000 * 60 * 2);
+  // useInterval(handleSave, 1_000 * 60); // Save every 60 seconds
 
   useBlocker({
     shouldBlockFn: () => {
